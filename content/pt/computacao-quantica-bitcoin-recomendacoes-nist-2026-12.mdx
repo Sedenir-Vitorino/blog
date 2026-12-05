@@ -1,0 +1,158 @@
+---
+title: "Computação quântica e Bitcoin: o que os EUA recomendaram, o que é pânico e o que é risco real"
+description: "O que o governo dos EUA recomendou sobre RSA e curvas elípticas, por que isso mexe com o Bitcoin, quantos qubits existem hoje e quantos seriam necessários, o que a rede está propondo e o que dá para fazer sem pânico."
+date: 2026-12-05
+lang: pt
+translationKey: "computacao-quantica-bitcoin-recomendacoes-nist-2026-12"
+tags: [criptografia, bitcoin, computacao-quantica, seguranca, pos-quantica]
+draft: false
+---
+
+> **Transparência:** este texto foi escrito com ajuda do Claude, um modelo da Anthropic. Os fatos vêm de fontes públicas citadas no fim e não é recomendação de investimento.
+
+*Texto escrito em 5 de dezembro de 2026.*
+
+Nas últimas semanas, quem tem Bitcoin viu manchetes dizendo que os EUA mandaram aposentar a criptografia que protege a internet, e que computadores quânticos vão "quebrar o Bitcoin". Uma parte disso é verdade e uma parte é exagero. Este artigo separa as duas, com números e fontes.
+
+<Summary title="Em resumo">
+O NIST, órgão de padrões dos EUA, orienta abandonar RSA, ECDSA, EdDSA e Diffie-Hellman: "depreciados" depois de 2030 e "proibidos" depois de 2035 nos padrões federais. Isso é um cronograma de migração, e não um aviso de que a criptografia já foi quebrada. O Bitcoin não usa RSA, mas usa curva elíptica (ECDSA e Schnorr), então está na mesma família de risco. Hoje não existe computador quântico capaz de quebrá-la: os maiores têm perto de 1.000 a 1.600 qubits físicos, e as estimativas mais recentes pedem de dezenas de milhares a algumas centenas de milhares. O risco é futuro, mas real o bastante para que a comunidade do Bitcoin já discuta propostas de migração. Quem se preocupa deve evitar reutilizar endereços e acompanhar as atualizações da sua carteira, sem pânico.
+</Summary>
+
+## 1. O que os EUA realmente recomendaram
+
+O documento central é o **NIST IR 8547**, "Transição para os padrões de criptografia pós-quântica". A ideia dele é simples: algoritmos de chave pública que um computador quântico grande conseguiria quebrar devem ser substituídos por outros, resistentes a esse tipo de ataque.
+
+Segundo as fontes que consegui consultar, todas secundárias:
+
+* **Depreciados depois de 2030 e proibidos depois de 2035:** RSA, ECDSA, EdDSA e os acordos de chave Diffie-Hellman (tanto o de corpo finito quanto o de curva elíptica).
+* **O rascunho de novembro de 2024 era mais estreito.** Depreciava em 2030 só as chaves de 112 bits de segurança. As de 128 bits ou mais ficariam aceitas até 2035. A versão final, segundo as análises, tira essa distinção: até a curva P-256 passa a ser depreciada em 2030, no mesmo dia do RSA-2048.
+* **Os substitutos** são os padrões FIPS 203 (ML-KEM, troca de chaves), FIPS 204 (ML-DSA, assinaturas) e FIPS 205 (SLH-DSA, assinaturas baseadas em hash).
+* **Data da versão final:** uma fonte aponta 27 de outubro de 2026. Um artigo acadêmico ainda listava o documento como rascunho em 9 de agosto de 2026, o que não contradiz, mas mostra que as datas vêm de segunda mão. **A confirmação está na página do NIST (csrc.nist.gov), que não consegui abrir.**
+
+Há ainda outros cronogramas dos EUA. A NSA, para sistemas de segurança nacional, fixou prazos por categoria na sua política CNSA 2.0: assinatura de software e firmware e equipamentos de rede exclusivamente com algoritmos novos até 2030, navegadores, servidores e nuvem até 2033, e meta de tudo resistente a ataques quânticos até 2035. Uma das fontes cita ainda uma ordem executiva americana com prazos de 2030 e 2031 para sistemas federais críticos, mas não consegui confirmá-la em outra fonte, então trate essa parte como não verificada. ([NIST IR 8547 final](https://quantumcomputingreport.com/nist-releases-final-ir-8547-establishing-definitive-post-quantum-cryptography-transition-timeline-and-deprecation-schedules/), [o que mudou do rascunho](https://postquantum.com/security-pqc/nist-ir-8547-final/), [prazos 2030 e 2035](https://www.encryptionconsulting.com/nist-ir-8547-2030-2035-action-plan/), [CNSA 2.0](https://www.entrust.com/resources/learn/what-is-cnsa-2-0))
+
+**O que isso não diz:** o NIST não afirma que RSA ou curvas elípticas foram quebrados, nem que serão quebrados em 2030. O cronograma serve para dar tempo de migrar, porque trocar a criptografia de sistemas inteiros leva anos. Também vale para os padrões que regem o governo federal americano, e não para o Bitcoin, que não segue regra do NIST.
+
+## 2. Por que RSA e curvas elípticas são o alvo
+
+Dois algoritmos quânticos explicam quase tudo:
+
+* **Algoritmo de Shor:** resolve com folga os problemas matemáticos que sustentam RSA (fatorar números grandes) e curvas elípticas (o logaritmo discreto). Contra ele, aumentar o tamanho da chave não resolve de verdade. É por isso que RSA e ECC entram na lista.
+* **Algoritmo de Grover:** dá só um ganho de raiz quadrada em buscas. Contra hashes como SHA-256 e cifras simétricas como AES, isso significa, na prática, dobrar o tamanho para manter a margem. Não é uma quebra.
+
+Resumindo: **assinaturas e trocas de chaves** (RSA, ECC) são o problema. **Hashes** (SHA-256) e **cifras simétricas** (AES) sofrem um arranhão, não um colapso.
+
+## 3. E o Bitcoin? Não é "um tipo diferente"
+
+Este é o ponto em que o debate costuma errar. O Bitcoin não usa RSA, mas:
+
+* As assinaturas que autorizam gastar moedas são **ECDSA** (o padrão antigo) e **Schnorr** (a partir do Taproot), ambos sobre a curva **secp256k1**. O próprio texto do BIP-340 diz que "o Bitcoin tradicionalmente usa assinaturas ECDSA sobre a curva secp256k1".
+* Isso é **curva elíptica**, a mesma família que o Shor quebra.
+
+Então, em princípio, um computador quântico grande o bastante poderia **calcular a chave privada a partir de uma chave pública** e gastar as moedas. O que muda de caso para caso é **quando a chave pública fica visível**:
+
+* **Endereços que mostram só o hash da chave pública** (os que começam com `1`, `3` ou `bc1q`, tipos P2PKH e P2WPKH): a chave pública só aparece na rede **no momento em que você gasta**. Antes disso, o atacante teria de quebrar o hash, que é bem mais difícil.
+* **Endereços que expõem a chave desde o início:** o formato antigo P2PK (usado nos primeiros anos, inclusive em moedas atribuídas ao criador do Bitcoin) e o P2TR (endereços `bc1p`, do Taproot). O BIP-360 classifica P2PK e P2TR como "fundamentalmente vulneráveis" a esse tipo de ataque de longa exposição.
+* **Endereços reutilizados:** se você já gastou de um endereço, a chave pública dele ficou registrada para sempre, e o que sobrou ali passa a ficar exposto.
+
+Quanto Bitcoin está exposto? As estimativas variam bastante. O próprio BIP-361 afirma que, em 1º de março de 2026, mais de 34% de todos os bitcoins tinham revelado uma chave pública na rede. Outras fontes falam em cerca de 7,2 milhões, 5,4 milhões ou 6,9 milhões de BTC, e uma delas em cerca de 2 milhões. Os números dependem do critério e vêm de fontes secundárias, então use a faixa como ordem de grandeza.
+
+Há duas formas de ataque:
+
+* **De longa exposição:** o atacante quebra, sem pressa, a chave de moedas que já estão com a chave pública visível.
+* **De curta exposição:** o atacante tenta quebrar a chave **durante o intervalo entre a transmissão da sua transação e a confirmação** em bloco, antes que ela seja finalizada. Isso exige uma máquina muito mais rápida. O BIP-360 diz expressamente que o novo formato que propõe **não protege contra esse segundo tipo** e deixa isso para uma proposta futura de assinatura pós-quântica.
+
+E o **minerador**? A mineração usa SHA-256, e o Grover só dá um ganho moderado. Não é isso que preocupa.
+
+Por fim, um detalhe que a conversa costuma esquecer: **o Bitcoin não tem segredo a proteger**. Toda transação é pública. Por isso a velha preocupação "colete hoje, descriptografe amanhã", que importa muito para mensagens e arquivos sigilosos, não é o risco aqui. O risco do Bitcoin é **falsificar a assinatura para roubar moedas**.
+
+## 4. Quantos qubits existem hoje
+
+Primeiro, a diferença entre dois conceitos:
+
+* **Qubit físico:** o componente real da máquina. É ruidoso e erra.
+* **Qubit lógico:** um qubit "limpo", construído combinando vários físicos com correção de erros. É o que importa para rodar algoritmos longos como o de Shor.
+
+O que as fontes mostram:
+
+* **Físicos:** os maiores sistemas ficam entre cerca de **1.000 e 1.600**. A Atom Computing aparece com 1.180 qubits (anunciado em 2023, com mais de 1.200 em listas mais recentes), a IBM com o Condor de 1.121 (dezembro de 2023, o maior supercondutor), e um acompanhamento de 2026 cita um sistema de 1.600 átomos da Infleqtion. A **Caltech** montou um arranjo de **6.100 átomos**, mas isso é um arranjo demonstrado em laboratório, e não um computador completo. Uma fonte agregadora lista 2.310 qubits de uma empresa, que não consegui confirmar.
+* **Lógicos:** a QuEra é citada com **96 qubits lógicos** (artigo na *Nature*, segundo um agregador) e a Quantinuum com **48 qubits lógicos** no sistema Helios de 98 qubits físicos, segundo documentos da própria empresa e reportagens. Os critérios de contagem diferem e as fontes se contradizem, então **não são comparáveis diretamente**. A IBM planeja **200 qubits lógicos em 2029** (projeto Starling) e **2.000** em 2033 ou depois (Blue Jay).
+* **O "13 mil":** não encontrei nenhuma máquina de 13.000 qubits. O "13.000×" que aparece nas notícias é o ganho de velocidade da simulação de física que o Google anunciou, e não uma contagem de qubits.
+
+([Atom Computing, IBM e Caltech](https://www.guinnessworldrecords.com/world-records/most-powerful-quantum-computer), [comparativo físico e lógico](https://www.quantum-expectations.com/answers/most-logical-qubits-quantum-computer), [Google, speedup de 13.000×](https://thequantuminsider.com/2025/10/22/google-quantum-ai-shows-13000x-speedup-over-worlds-fastest-supercomputer-in-physics-simulation/), [IBM Starling](https://www.ibm.com/quantum/blog/large-scale-ftqc), [Quantinuum Helios](https://hpcwire.com/2026/10/19/quantinuum-says-helios-results-strengthen-its-path-to-apollo))
+
+## 5. Quantos seriam necessários
+
+Aqui os números mudaram muito em poucos anos:
+
+* **2022 (Webber et al.):** cerca de **317 milhões de qubits físicos** para quebrar a curva do Bitcoin em uma hora.
+* **2023 (Litinski):** cerca de **9 a 10 milhões** de qubits físicos, segundo resumos do Google.
+* **Março de 2026 (Google Quantum AI, com Ethereum Foundation e Stanford):** cerca de **1.200 a 1.450 qubits lógicos** e **menos de 500 mil qubits físicos**, com execução em **minutos**. Os resumos dão cerca de 70 a 90 milhões de portas Toffoli. É uma estimativa para uma máquina futura, e não uma que exista.
+* **Também em 2026:** estimativas para átomos neutros (Caltech e Oratomic) de cerca de **10 mil a 26 mil** qubits físicos, mas com tempo de execução de **10 a 264 dias**. A IonQ estimou um projeto com cerca de **19,4 mil** qubits físicos e **1.457 lógicos**, levando cerca de **26 dias** por tentativa. O número exato dessas duas depende de suposições sobre taxa de erro.
+
+Como ler isso sem se enganar:
+
+* **A estimativa caiu muito.** De 317 milhões para menos de 500 mil são cerca de 600 vezes menos, pela minha conta. Isso mostra que o problema está sendo atacado de frente, e é por isso que os órgãos de padrões agem agora.
+* **Mas a distância continua enorme.** Contra os cerca de 1.200 qubits físicos de hoje, 500 mil é uns 400 vezes mais. E o que falta não é só quantidade: os qubits atuais erram demais. A melhor demonstração de correção de erros do Google (chip Willow) mostrou que dá para reduzir erros ao aumentar o código, mas com algumas dezenas de qubits lógicos no máximo, e não com mais de mil.
+* **Um número de qubits não diz tudo.** Importam a taxa de erro, a velocidade e quanto tempo o computador consegue rodar sem falhar. As estimativas mais baixas pedem menos qubits em troca de **dias ou semanas** por quebra, o que não serve para um ataque de curta exposição.
+* **Datas de "Q-Day" são palpite.** O BIP-361 cita uma consultoria que fala em uma máquina capaz em 2027 a 2030, e outras fontes são bem mais conservadoras. Nenhuma dessas datas é medida, e a maioria dos roteiros públicos das empresas ainda chega a algumas centenas de qubits lógicos no fim da década, abaixo dos mais de mil necessários.
+
+## 6. O que o Bitcoin está propondo
+
+A rede tem duas propostas em discussão, ambas em rascunho (nenhuma ativada):
+
+* **BIP-360 (P2MR, "Pay-to-Merkle-Root"):** cria um novo tipo de endereço, parecido com o Taproot, mas **sem o caminho de gasto por chave pública**. Protege **novas** moedas colocadas nesse formato. **Não protege** moedas já expostas, **não congela nada** e não diz como seria ativado. Também não protege contra o ataque de curta exposição.
+* **BIP-361 (migração e "pôr do sol" das assinaturas antigas):** propõe um cronograma em que, depois de um novo tipo pós-quântico existir, enviar para endereços vulneráveis é proibido (fase A, de cerca de três anos), e depois as assinaturas antigas passam a exigir um protocolo de resgate (fase B). Na prática, **moedas que nunca migrarem poderiam ficar bloqueadas**. É a parte mais polêmica, e o próprio texto se contradiz sobre o prazo da fase B (cinco anos depois da ativação no resumo, dois depois da fase A na tabela).
+
+Nada disso obriga ninguém hoje. É uma discussão técnica e política, que inclui o que fazer com moedas perdidas e com as que se atribuem ao criador do Bitcoin. Se algum dia for adotada, o cronograma estimado por desenvolvedores citados em reportagens é de anos.
+
+([BIP-360](https://raw.githubusercontent.com/bitcoin/bips/master/bip-0360.mediawiki), [BIP-361](https://raw.githubusercontent.com/bitcoin/bips/master/bip-0361.mediawiki), [BIP-340](https://raw.githubusercontent.com/bitcoin/bips/master/bip-0340.mediawiki))
+
+## 7. O que faz sentido fazer (sem pânico)
+
+Isto é informação geral, não recomendação financeira:
+
+* **Não reutilize endereços.** Cada gasto de um endereço expõe a chave pública dele para sempre.
+* **Saiba que tipo de endereço você usa.** Os que começam com `1`, `3` e `bc1q` escondem a chave até o gasto. Os `bc1p` (Taproot) expõem desde o início, o que é aceitável hoje, mas é um ponto a acompanhar.
+* **Fique de olho nas atualizações da sua carteira** e nas decisões da comunidade. Se um formato pós-quântico for adotado, migrar será uma ação deliberada, e não automática.
+* **Desconfie de quem vende "moeda à prova de quântico" ou "carteira quântica".** O golpe aproveita o medo.
+* **Se você usa RSA e curvas elípticas fora do Bitcoin** (certificados, VPN, assinaturas de código), aí sim vale seguir o cronograma do NIST: o inventário e a migração levam anos, e dados sigilosos coletados hoje podem ser lidos depois.
+
+## 8. O que dá para concluir
+
+A mensagem dos EUA é de **prudência de longo prazo**, e não de alarme: troque a criptografia de chave pública a tempo, porque a troca é lenta. O Bitcoin está no alvo, porque usa curva elíptica, mas não de forma imediata: hoje não existe máquina capaz, e as estimativas mais recentes ainda exigem de dezenas de milhares a centenas de milhares de qubits de boa qualidade, contra cerca de mil e poucos atuais.
+
+O risco não é zero, e a distância encolheu muito em poucos anos. Por isso a discussão nas propostas do Bitcoin é séria. Mas pânico não ajuda: o que ajuda é entender que tipo de endereço você usa, não reutilizar endereços e acompanhar o que a comunidade decidir.
+
+## Fontes
+
+**Recomendações dos EUA**
+
+* [Quantum Computing Report: NIST publica a versão final do IR 8547](https://quantumcomputingreport.com/nist-releases-final-ir-8547-establishing-definitive-post-quantum-cryptography-transition-timeline-and-deprecation-schedules/)
+* [PostQuantum.com: IR 8547 final, o que mudou do rascunho](https://postquantum.com/security-pqc/nist-ir-8547-final/)
+* [Encryption Consulting: prazos de 2030 e 2035](https://www.encryptionconsulting.com/nist-ir-8547-2030-2035-action-plan/)
+* [Entrust: CNSA 2.0 da NSA](https://www.entrust.com/resources/learn/what-is-cnsa-2-0)
+
+**Bitcoin**
+
+* [BIP-360: P2MR](https://raw.githubusercontent.com/bitcoin/bips/master/bip-0360.mediawiki)
+* [BIP-361: migração pós-quântica e fim das assinaturas antigas](https://raw.githubusercontent.com/bitcoin/bips/master/bip-0361.mediawiki)
+* [BIP-340: assinaturas Schnorr](https://raw.githubusercontent.com/bitcoin/bips/master/bip-0340.mediawiki)
+* [arXiv: Quantum Horizon, ameaça quântica a Bitcoin e Ethereum](https://arxiv.org/pdf/2606.14484)
+* [River: o computador quântico quebra o Bitcoin?](https://river.com/learn/will-quantum-computing-break-bitcoin/)
+
+**Estimativas de qubits**
+
+* [Google Quantum AI: whitepaper sobre curvas elípticas e criptomoedas](https://quantumai.google/static/site-assets/downloads/cryptocurrency-whitepaper.pdf)
+* [The Quantum Insider: resumo do estudo do Google](https://thequantuminsider.com/2026/03/31/google-suggests-quantum-attacks-on-cryptocurrency-encryption-may-require-fewer-resources/)
+* [SecurityWeek: Google reduz a estimativa de recursos](https://www.securityweek.com/google-slashes-quantum-resource-requirements-for-breaking-cryptocurrency-encryption/)
+* [The Quantum Insider: estimativa da IonQ](https://thequantuminsider.com/2026/09/08/ionq-estimates-20000-qubit-machine-could-break-bitcoin-secp256k1-26-days/)
+
+**Hardware e roteiros**
+
+* [Guinness: mais qubits em um computador quântico](https://www.guinnessworldrecords.com/world-records/most-powerful-quantum-computer)
+* [Recordes de qubits lógicos](https://www.quantum-expectations.com/answers/most-logical-qubits-quantum-computer)
+* [IBM: computador tolerante a falhas em larga escala](https://www.ibm.com/quantum/blog/large-scale-ftqc)
+* [HPCwire: Quantinuum, Helios e Apollo](https://hpcwire.com/2026/10/19/quantinuum-says-helios-results-strengthen-its-path-to-apollo)
+* [Google: chip Willow](https://blog.google/technology/research/google-willow-quantum-chip/)
+* [The Quantum Insider: o "13.000×" do Google](https://thequantuminsider.com/2025/10/22/google-quantum-ai-shows-13000x-speedup-over-worlds-fastest-supercomputer-in-physics-simulation/)

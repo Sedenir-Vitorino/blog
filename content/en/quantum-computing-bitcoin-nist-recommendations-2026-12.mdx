@@ -1,0 +1,158 @@
+---
+title: "Quantum computing and Bitcoin: what the US recommended, what is panic and what is real risk"
+description: "What the US government recommended about RSA and elliptic curves, why it matters for Bitcoin, how many qubits exist today and how many would be needed, what the network is proposing and what you can do without panic."
+date: 2026-12-05
+lang: en
+translationKey: "computacao-quantica-bitcoin-recomendacoes-nist-2026-12"
+tags: [cryptography, bitcoin, quantum-computing, security, post-quantum]
+draft: false
+---
+
+> **Transparency:** this text was written with help from Claude, a model from Anthropic. The facts come from the public sources cited at the end, and it is not investment advice.
+
+*Written on December 5, 2026.*
+
+In recent weeks, Bitcoin holders have seen headlines saying the US ordered the retirement of the cryptography that protects the internet, and that quantum computers will "break Bitcoin". Part of that is true and part is exaggeration. This article separates the two, with numbers and sources.
+
+<Summary title="In short">
+NIST, the US standards body, directs organizations to move away from RSA, ECDSA, EdDSA and Diffie-Hellman: "deprecated" after 2030 and "disallowed" after 2035 in federal standards. That is a migration schedule, not a warning that the cryptography has already been broken. Bitcoin does not use RSA, but it does use elliptic curves (ECDSA and Schnorr), so it sits in the same risk family. No quantum computer today can break it: the largest have roughly 1,000 to 1,600 physical qubits, and the latest estimates call for tens of thousands to a few hundred thousand. The risk is in the future, but real enough that the Bitcoin community is already discussing migration proposals. If you are concerned, avoid reusing addresses and follow your wallet's updates, without panic.
+</Summary>
+
+## 1. What the US actually recommended
+
+The central document is **NIST IR 8547**, "Transition to Post-Quantum Cryptography Standards". Its idea is simple: public-key algorithms that a large quantum computer could break should be replaced with others that resist that kind of attack.
+
+According to the sources I could consult, all secondary:
+
+* **Deprecated after 2030 and disallowed after 2035:** RSA, ECDSA, EdDSA and the Diffie-Hellman key agreements (both finite-field and elliptic-curve).
+* **The November 2024 draft was narrower.** It deprecated in 2030 only keys with 112 bits of security strength. Keys of 128 bits or more would remain acceptable until 2035. The final version, according to the analyses, drops that distinction: even the P-256 curve is deprecated in 2030, on the same day as RSA-2048.
+* **The replacements** are the FIPS 203 (ML-KEM, key exchange), FIPS 204 (ML-DSA, signatures) and FIPS 205 (SLH-DSA, hash-based signatures) standards.
+* **Date of the final version:** one source points to October 27, 2026. An academic paper still listed the document as a draft on August 9, 2026, which does not contradict this but shows the dates are secondhand. **Confirmation is on NIST's page (csrc.nist.gov), which I could not open.**
+
+There are other US schedules too. The NSA, for national security systems, set per-category deadlines in its CNSA 2.0 policy: software and firmware signing and networking equipment using only the new algorithms by 2030, browsers, servers and cloud by 2033, and a goal of everything being quantum-resistant by 2035. One source also cites a US executive order with 2030 and 2031 deadlines for critical federal systems, but I could not confirm it in another source, so treat that part as unverified. ([NIST IR 8547 final](https://quantumcomputingreport.com/nist-releases-final-ir-8547-establishing-definitive-post-quantum-cryptography-transition-timeline-and-deprecation-schedules/), [what changed from the draft](https://postquantum.com/security-pqc/nist-ir-8547-final/), [2030 and 2035 deadlines](https://www.encryptionconsulting.com/nist-ir-8547-2030-2035-action-plan/), [CNSA 2.0](https://www.entrust.com/resources/learn/what-is-cnsa-2-0))
+
+**What this does not say:** NIST does not claim that RSA or elliptic curves have been broken, or that they will be broken in 2030. The schedule exists to give time to migrate, because replacing the cryptography in whole systems takes years. It also applies to the standards governing the US federal government, not to Bitcoin, which does not follow NIST rules.
+
+## 2. Why RSA and elliptic curves are the target
+
+Two quantum algorithms explain almost everything:
+
+* **Shor's algorithm:** solves with ease the mathematical problems behind RSA (factoring large numbers) and elliptic curves (the discrete logarithm). Against it, simply making the key bigger does not really help. That is why RSA and ECC are on the list.
+* **Grover's algorithm:** gives only a square-root speedup in searches. Against hashes like SHA-256 and symmetric ciphers like AES, that means, in practice, doubling the size to keep the margin. It is not a break.
+
+In short: **signatures and key exchanges** (RSA, ECC) are the problem. **Hashes** (SHA-256) and **symmetric ciphers** (AES) take a scratch, not a collapse.
+
+## 3. What about Bitcoin? It is not "a different type"
+
+This is the point where the debate usually goes wrong. Bitcoin does not use RSA, but:
+
+* The signatures that authorize spending coins are **ECDSA** (the older standard) and **Schnorr** (since Taproot), both over the **secp256k1** curve. The text of BIP-340 itself says that "Bitcoin has traditionally used ECDSA signatures over the secp256k1 curve".
+* That is **elliptic-curve** cryptography, the same family Shor's algorithm breaks.
+
+So, in principle, a large enough quantum computer could **compute the private key from a public key** and spend the coins. What changes from case to case is **when the public key becomes visible**:
+
+* **Addresses that show only the hash of the public key** (those starting with `1`, `3` or `bc1q`, types P2PKH and P2WPKH): the public key appears on the network only **at the moment you spend**. Before that, the attacker would have to break the hash, which is much harder.
+* **Addresses that expose the key from the start:** the old P2PK format (used in the early years, including coins attributed to Bitcoin's creator) and P2TR (`bc1p` addresses, from Taproot). BIP-360 classifies P2PK and P2TR as "fundamentally vulnerable" to this kind of long-exposure attack.
+* **Reused addresses:** if you have already spent from an address, its public key was recorded forever, and whatever remains there is now exposed.
+
+How much Bitcoin is exposed? Estimates vary a lot. BIP-361 itself states that, as of March 1, 2026, more than 34% of all bitcoin had revealed a public key on-chain. Other sources speak of about 7.2 million, 5.4 million or 6.9 million BTC, and one of about 2 million. The numbers depend on the criteria and come from secondary sources, so use the range as an order of magnitude.
+
+There are two forms of attack:
+
+* **Long exposure:** the attacker breaks, without hurry, the key of coins whose public key is already visible.
+* **Short exposure:** the attacker tries to break the key **in the interval between broadcasting your transaction and its confirmation** in a block, before it is finalized. This requires a much faster machine. BIP-360 states explicitly that the new format it proposes **does not protect against this second type** and leaves it to a future post-quantum signature proposal.
+
+And the **miner**? Mining uses SHA-256, and Grover gives only a moderate gain. That is not what is worrying.
+
+Finally, a detail the conversation tends to forget: **Bitcoin has no secret to protect**. Every transaction is public. So the old concern "harvest today, decrypt tomorrow", which matters a lot for confidential messages and files, is not the risk here. Bitcoin's risk is **forging the signature to steal coins**.
+
+## 4. How many qubits exist today
+
+First, the difference between two concepts:
+
+* **Physical qubit:** the machine's real component. It is noisy and makes errors.
+* **Logical qubit:** a "clean" qubit built by combining several physical ones with error correction. It is what matters for running long algorithms like Shor's.
+
+What the sources show:
+
+* **Physical:** the largest systems sit between about **1,000 and 1,600**. Atom Computing appears with 1,180 qubits (announced in 2023, with more than 1,200 in more recent lists), IBM with the 1,121-qubit Condor (December 2023, the largest superconducting chip), and a 2026 tracker cites a 1,600-atom system from Infleqtion. **Caltech** built an array of **6,100 atoms**, but that is a laboratory demonstration of an array, not a complete computer. One aggregator lists 2,310 qubits from a company, which I could not confirm.
+* **Logical:** QuEra is cited with **96 logical qubits** (a *Nature* paper, according to an aggregator) and Quantinuum with **48 logical qubits** on its 98-physical-qubit Helios system, according to the company's own documents and news reports. Counting criteria differ and the sources contradict each other, so they are **not directly comparable**. IBM plans **200 logical qubits in 2029** (the Starling project) and **2,000** in 2033 or later (Blue Jay).
+* **The "13 thousand":** I found no 13,000-qubit machine. The "13,000×" that appears in the news is the speedup Google announced for a physics simulation, not a qubit count.
+
+([Atom Computing, IBM and Caltech](https://www.guinnessworldrecords.com/world-records/most-powerful-quantum-computer), [physical vs. logical comparison](https://www.quantum-expectations.com/answers/most-logical-qubits-quantum-computer), [Google, 13,000× speedup](https://thequantuminsider.com/2025/10/22/google-quantum-ai-shows-13000x-speedup-over-worlds-fastest-supercomputer-in-physics-simulation/), [IBM Starling](https://www.ibm.com/quantum/blog/large-scale-ftqc), [Quantinuum Helios](https://hpcwire.com/2026/10/19/quantinuum-says-helios-results-strengthen-its-path-to-apollo))
+
+## 5. How many would be needed
+
+Here the numbers have changed a lot in a few years:
+
+* **2022 (Webber et al.):** about **317 million physical qubits** to break Bitcoin's curve in one hour.
+* **2023 (Litinski):** about **9 to 10 million** physical qubits, according to Google summaries.
+* **March 2026 (Google Quantum AI, with the Ethereum Foundation and Stanford):** about **1,200 to 1,450 logical qubits** and **fewer than 500,000 physical qubits**, running in **minutes**. Summaries give about 70 to 90 million Toffoli gates. It is an estimate for a future machine, not one that exists.
+* **Also in 2026:** neutral-atom estimates (Caltech and Oratomic) of about **10,000 to 26,000** physical qubits, but with run times of **10 to 264 days**. IonQ estimated a design with about **19,400** physical qubits and **1,457 logical**, taking about **26 days** per attempt. The exact figures for these two depend on assumptions about error rates.
+
+How to read this without fooling yourself:
+
+* **The estimate fell a lot.** From 317 million to under 500,000 is about 600 times less, by my calculation. It shows the problem is being attacked head on, and that is why standards bodies are acting now.
+* **But the distance is still huge.** Against today's roughly 1,200 physical qubits, 500,000 is about 400 times more. And what is missing is not only quantity: today's qubits make too many errors. Google's best error-correction demonstration (the Willow chip) showed that errors can be reduced by growing the code, but with a few dozen logical qubits at most, not more than a thousand.
+* **A qubit count does not say everything.** Error rate, speed and how long the computer can run without failing all matter. The lowest estimates require fewer qubits in exchange for **days or weeks** per break, which does not work for a short-exposure attack.
+* **"Q-Day" dates are guesses.** BIP-361 cites a consultancy that talks of a capable machine in 2027 to 2030, and other sources are far more conservative. None of these dates is measured, and most public company roadmaps still reach only a few hundred logical qubits by the end of the decade, below the more than a thousand needed.
+
+## 6. What Bitcoin is proposing
+
+The network has two proposals under discussion, both drafts (neither activated):
+
+* **BIP-360 (P2MR, "Pay-to-Merkle-Root"):** creates a new address type, similar to Taproot but **without the public-key spending path**. It protects **new** coins placed in that format. It **does not protect** coins already exposed, **freezes nothing** and does not say how it would be activated. It also does not protect against the short-exposure attack.
+* **BIP-361 (migration and "sunset" of legacy signatures):** proposes a schedule in which, once a new post-quantum type exists, sending to vulnerable addresses is prohibited (phase A, about three years), and then the old signatures require a rescue protocol (phase B). In practice, **coins that never migrate could end up locked**. It is the most controversial part, and the text itself contradicts itself on phase B's timing (five years after activation in the abstract, two after phase A in the table).
+
+None of this obliges anyone today. It is a technical and political discussion, which includes what to do with lost coins and with those attributed to Bitcoin's creator. If it is ever adopted, the schedule estimated by developers cited in news reports is measured in years.
+
+([BIP-360](https://raw.githubusercontent.com/bitcoin/bips/master/bip-0360.mediawiki), [BIP-361](https://raw.githubusercontent.com/bitcoin/bips/master/bip-0361.mediawiki), [BIP-340](https://raw.githubusercontent.com/bitcoin/bips/master/bip-0340.mediawiki))
+
+## 7. What makes sense to do (without panic)
+
+This is general information, not financial advice:
+
+* **Do not reuse addresses.** Each spend from an address exposes its public key forever.
+* **Know which address type you use.** Those starting with `1`, `3` and `bc1q` hide the key until the spend. `bc1p` (Taproot) addresses expose it from the start, which is acceptable today but worth following.
+* **Keep an eye on your wallet's updates** and on the community's decisions. If a post-quantum format is adopted, migrating will be a deliberate action, not an automatic one.
+* **Be wary of anyone selling a "quantum-proof coin" or "quantum wallet".** The scam feeds on fear.
+* **If you use RSA and elliptic curves outside Bitcoin** (certificates, VPN, code signing), then it does make sense to follow NIST's schedule: the inventory and migration take years, and confidential data collected today can be read later.
+
+## 8. What we can conclude
+
+The message from the US is one of **long-term prudence**, not alarm: replace public-key cryptography in time, because the replacement is slow. Bitcoin is in the target area because it uses elliptic curves, but not in an immediate way: no capable machine exists today, and the latest estimates still require tens of thousands to hundreds of thousands of good-quality qubits, against roughly a thousand and a bit today.
+
+The risk is not zero, and the distance has shrunk a lot in a few years. That is why the discussion around Bitcoin's proposals is serious. But panic does not help: what helps is understanding which address type you use, not reusing addresses and following what the community decides.
+
+## Sources
+
+**US recommendations**
+
+* [Quantum Computing Report: NIST publishes the final IR 8547](https://quantumcomputingreport.com/nist-releases-final-ir-8547-establishing-definitive-post-quantum-cryptography-transition-timeline-and-deprecation-schedules/)
+* [PostQuantum.com: IR 8547 final, what changed from the draft](https://postquantum.com/security-pqc/nist-ir-8547-final/)
+* [Encryption Consulting: the 2030 and 2035 deadlines](https://www.encryptionconsulting.com/nist-ir-8547-2030-2035-action-plan/)
+* [Entrust: the NSA's CNSA 2.0](https://www.entrust.com/resources/learn/what-is-cnsa-2-0)
+
+**Bitcoin**
+
+* [BIP-360: P2MR](https://raw.githubusercontent.com/bitcoin/bips/master/bip-0360.mediawiki)
+* [BIP-361: post-quantum migration and legacy signature sunset](https://raw.githubusercontent.com/bitcoin/bips/master/bip-0361.mediawiki)
+* [BIP-340: Schnorr signatures](https://raw.githubusercontent.com/bitcoin/bips/master/bip-0340.mediawiki)
+* [arXiv: Quantum Horizon, the quantum threat to Bitcoin and Ethereum](https://arxiv.org/pdf/2606.14484)
+* [River: will quantum computing break Bitcoin?](https://river.com/learn/will-quantum-computing-break-bitcoin/)
+
+**Qubit estimates**
+
+* [Google Quantum AI: whitepaper on elliptic curves and cryptocurrencies](https://quantumai.google/static/site-assets/downloads/cryptocurrency-whitepaper.pdf)
+* [The Quantum Insider: summary of Google's study](https://thequantuminsider.com/2026/03/31/google-suggests-quantum-attacks-on-cryptocurrency-encryption-may-require-fewer-resources/)
+* [SecurityWeek: Google slashes the resource estimate](https://www.securityweek.com/google-slashes-quantum-resource-requirements-for-breaking-cryptocurrency-encryption/)
+* [The Quantum Insider: IonQ's estimate](https://thequantuminsider.com/2026/09/08/ionq-estimates-20000-qubit-machine-could-break-bitcoin-secp256k1-26-days/)
+
+**Hardware and roadmaps**
+
+* [Guinness: most qubits in a quantum computer](https://www.guinnessworldrecords.com/world-records/most-powerful-quantum-computer)
+* [Logical qubit records](https://www.quantum-expectations.com/answers/most-logical-qubits-quantum-computer)
+* [IBM: large-scale fault-tolerant quantum computing](https://www.ibm.com/quantum/blog/large-scale-ftqc)
+* [HPCwire: Quantinuum, Helios and Apollo](https://hpcwire.com/2026/10/19/quantinuum-says-helios-results-strengthen-its-path-to-apollo)
+* [Google: the Willow chip](https://blog.google/technology/research/google-willow-quantum-chip/)
+* [The Quantum Insider: Google's "13,000×"](https://thequantuminsider.com/2025/10/22/google-quantum-ai-shows-13000x-speedup-over-worlds-fastest-supercomputer-in-physics-simulation/)
